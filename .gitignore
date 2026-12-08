@@ -1,0 +1,25 @@
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Dataset
+backend/dataset/
+
+# Temporary files
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE settings
+.vscode/
+
+# Python cache
+.pytest_cache/
+
+# Environment variables
+.env
+
+# Temporary model files
+*.tmp

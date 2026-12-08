@@ -1,0 +1,22 @@
+REMBRANE MODEL EVALUATION
+
+Test Accuracy: 82.56%
+Test Loss: 0.4461
+
+CLASSIFICATION REPORT:
+              precision    recall  f1-score   support
+
+      glioma       0.90      0.78      0.84       328
+  meningioma       0.69      0.76      0.72       221
+    no_tumor       0.95      0.79      0.86       118
+   pituitary       0.82      0.98      0.89       222
+
+    accuracy                           0.83       889
+   macro avg       0.84      0.83      0.83       889
+weighted avg       0.84      0.83      0.83       889
+
+CONFUSION MATRIX:
+[[257  58   2  11]
+ [ 21 167   3  30]
+ [  5  13  93   7]
+ [  1   4   0 217]]
