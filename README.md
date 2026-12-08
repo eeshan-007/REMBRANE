@@ -161,3 +161,14 @@ It is not a clinically validated medical diagnostic system. Its predictions must
 Developed as an academic AI/ML project.
 
 **REMBRANE — Intelligence Beyond Imaging.**
+
+## 📸 Project Screenshots
+
+### 1. Homepage
+![REMBRANE Homepage](screenshots/s1.jpeg)
+
+### 2. MRI Upload Interface
+![MRI Upload](screenshots/s2.jpeg)
+
+### 3. AI Prediction Results
+![AI Prediction Results](screenshots/s3.jpeg)
