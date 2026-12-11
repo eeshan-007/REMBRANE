@@ -172,3 +172,9 @@ Developed as an academic AI/ML project.
 
 ### 3. AI Prediction Results
 ![AI Prediction Results](screenshots/s3.jpeg)
+
+### Grad-CAM Heatmap Visualization
+
+Visual explanation of the image regions that influenced the model's prediction.
+
+![REMBRANE Grad-CAM Heatmap](screenshots/s4.jpeg)
