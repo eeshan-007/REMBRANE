@@ -1,8 +1,11 @@
 // ======================================
-// REMBRANE - MRI UPLOAD & AI PREDICTION
+// REMBRANE - MRI ANALYSIS + GRAD-CAM
 // ======================================
 
+
+// ======================================
 // HTML ELEMENTS
+// ======================================
 
 const fileInput = document.getElementById('mri-file');
 const uploadArea = document.getElementById('upload-area');
@@ -17,7 +20,9 @@ const confidence = document.getElementById('confidence');
 const probabilityList = document.getElementById('probability-list');
 
 
+// ======================================
 // STATUS MESSAGE
+// ======================================
 
 const statusMessage = document.createElement('p');
 
@@ -28,13 +33,74 @@ statusMessage.style.textAlign = 'center';
 uploadArea.insertAdjacentElement('afterend', statusMessage);
 
 
+// ======================================
+// GRAD-CAM DISPLAY SECTION
+// ======================================
+
+const heatmapSection = document.createElement('section');
+
+heatmapSection.id = 'heatmap-section';
+heatmapSection.className = 'heatmap-section';
+heatmapSection.style.display = 'none';
+
+heatmapSection.innerHTML = `
+
+    <div class="heatmap-heading">
+
+        <p class="section-label">VISUAL EXPLANATION</p>
+
+        <h2>AI Attention Map</h2>
+
+        <p>
+            Visual representation of the image regions
+            that influenced the model's prediction.
+        </p>
+
+    </div>
+
+    <div class="heatmap-grid">
+
+        <div class="heatmap-card">
+
+            <h3>Grad-CAM Visualization</h3>
+
+            <img
+                id="gradcam-image"
+                alt="Grad-CAM heatmap overlay"
+            >
+
+        </div>
+
+    </div>
+
+    <p class="heatmap-disclaimer">
+
+        Highlighted regions represent model activation,
+        not confirmed tumor boundaries or clinical localization.
+
+    </p>
+
+`;
+
+resultsContent.insertAdjacentElement(
+    'afterend',
+    heatmapSection
+);
+
+const gradcamImage = document.getElementById('gradcam-image');
+
+
+// ======================================
 // CLASS LABELS
+// ======================================
 
 const classNames = {
+
     glioma: 'Glioma',
     meningioma: 'Meningioma',
     no_tumor: 'No Tumor',
     pituitary: 'Pituitary'
+
 };
 
 
@@ -94,7 +160,10 @@ uploadArea.addEventListener('drop', function (e) {
 
 function handleImage(file) {
 
-    const allowedTypes = ['image/jpeg', 'image/png'];
+    const allowedTypes = [
+        'image/jpeg',
+        'image/png'
+    ];
 
     if (!allowedTypes.includes(file.type)) {
 
@@ -113,7 +182,7 @@ function handleImage(file) {
     }
 
 
-    // Display image preview
+    // Display original MRI preview
 
     const reader = new FileReader();
 
@@ -132,12 +201,16 @@ function handleImage(file) {
 
     resultsContent.style.display = 'none';
 
+    heatmapSection.style.display = 'none';
+
+    gradcamImage.src = '';
+
     probabilityList.innerHTML = '';
 
     statusMessage.textContent = 'Preparing MRI scan...';
 
 
-    // Automatically start AI prediction
+    // Automatically start prediction
 
     predictMRI(file);
 
@@ -145,14 +218,18 @@ function handleImage(file) {
 
 
 // ======================================
-// SEND IMAGE TO FLASK AI BACKEND
+// SEND IMAGE TO FLASK BACKEND
 // ======================================
 
 async function predictMRI(file) {
 
-    statusMessage.textContent = 'AI is analysing your MRI scan...';
+    statusMessage.textContent =
+        'AI is analysing your MRI scan...';
 
     resultsContent.style.display = 'none';
+
+    heatmapSection.style.display = 'none';
+
 
     const formData = new FormData();
 
@@ -161,13 +238,13 @@ async function predictMRI(file) {
 
     try {
 
-    const response = await fetch(
-    'http://127.0.0.1:5000/predict',
-    {
-        method: 'POST',
-        body: formData
-    }
-);
+        const response = await fetch(
+            'http://127.0.0.1:5000/predict',
+            {
+                method: 'POST',
+                body: formData
+            }
+        );
 
 
         const data = await response.json();
@@ -175,58 +252,119 @@ async function predictMRI(file) {
 
         if (!response.ok) {
 
-            throw new Error(data.error || 'Analysis failed.');
+            throw new Error(
+                data.error || 'Analysis failed.'
+            );
 
         }
 
 
-        // GET PREDICTION
+        // ==================================
+        // GET AI PREDICTION
+        // ==================================
 
         const predictedClass = data.predicted_class;
 
-        const predictedConfidence =
-            data.probabilities[predictedClass];
+        if (!predictedClass) {
 
+            throw new Error('Prediction was not returned.');
+
+        }
+
+
+        const predictedConfidence =
+            data.confidence ??
+            data.probabilities?.[predictedClass];
+
+
+        if (predictedConfidence === undefined) {
+
+            throw new Error('Confidence value was not returned.');
+
+        }
+
+
+        // Display predicted category
 
         prediction.textContent =
             classNames[predictedClass] || predictedClass;
 
+
+        // Display confidence
+
         confidence.textContent =
-            'Model confidence: ' + predictedConfidence + '%';
+            'Model confidence: ' +
+            Number(predictedConfidence).toFixed(2) +
+            '%';
 
 
-       
-// DISPLAY ONLY HIGHEST PROBABILITY
+        // ==================================
+        // SHOW CLASSIFICATION RESULTS
+        // ==================================
 
-probabilityList.innerHTML = '';
+        probabilityList.innerHTML = '';
 
-        // SHOW RESULTS
+        resultsContent.style.display = 'block';
 
-resultsContent.style.display = 'block';
 
-statusMessage.textContent =
-    'Analysis completed successfully.';
+        // ==================================
+        // DISPLAY GRAD-CAM HEATMAP
+        // ==================================
 
-// Automatically scroll to results
-setTimeout(function () {
+        if (data.heatmap) {
 
-    resultsContent.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center'
-    });
+            gradcamImage.src = data.heatmap;
 
-}, 200);
+            heatmapSection.style.display = 'block';
+
+            statusMessage.textContent =
+                'Analysis and visual explanation completed successfully.';
+
+        } else {
+
+            heatmapSection.style.display = 'none';
+
+            statusMessage.textContent =
+                'Prediction completed. Heatmap was not returned by the backend.';
+
+            console.warn(
+                'Prediction succeeded, but no heatmap was returned.'
+            );
+
+        }
+
+
+        // ==================================
+        // AUTOMATIC SCROLL
+        // ==================================
+
+        setTimeout(function () {
+
+            resultsContent.scrollIntoView({
+
+                behavior: 'smooth',
+
+                block: 'center'
+
+            });
+
+        }, 200);
+
+
     } catch (error) {
 
         console.error('MRI Analysis Error:', error);
 
         statusMessage.textContent =
-            'Unable to analyse the MRI. Please check the backend connection and try again.';
+            'Unable to complete MRI analysis. Please check the backend connection.';
+
+        resultsContent.style.display = 'none';
+
+        heatmapSection.style.display = 'none';
 
     }
 
 }
-
 
 
 // ======================================
@@ -239,11 +377,15 @@ removeButton.addEventListener('click', function () {
 
     previewImage.src = '';
 
+    gradcamImage.src = '';
+
     fileName.textContent = '';
 
     imagePreview.style.display = 'none';
 
     resultsContent.style.display = 'none';
+
+    heatmapSection.style.display = 'none';
 
     probabilityList.innerHTML = '';
 
